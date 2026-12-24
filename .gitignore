@@ -1,0 +1,31 @@
+.gradle
+.dev/
+**/build/
+!annotation-processor/src/**/build/
+.kotlin
+assets/tmp
+assets/glb
+
+# Avoid ignoring Gradle wrapper jar file (.jar files are usually ignored)
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# Avoid ignore Gradle wrappper properties
+!gradle/wrapper/gradle-wrapper.properties
+
+# Cache of project
+.gradletasknamecache
+
+# Eclipse Gradle plugin generated files
+# Eclipse Core
+.project
+# JDT-specific (Eclipse Java Development Tools)
+.classpath
+
+.idea
+logs
+tmp
+
+# Zig
+.zig-cache
+zig-out
