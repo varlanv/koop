@@ -1,4 +1,4 @@
-package com.varlanv.koop
+package koop
 
 import java.nio.file.Files
 import java.nio.file.Path

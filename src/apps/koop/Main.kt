@@ -1,4 +1,4 @@
-package com.varlanv.koop
+package koop
 
 import kotlin.system.exitProcess
 

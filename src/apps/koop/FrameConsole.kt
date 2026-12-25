@@ -1,7 +1,7 @@
-package com.varlanv.koop
+package koop
 
-import com.varlanv.koop.engine.Console
-import com.varlanv.koop.wire.FrameWriter
+import koop.engine.Console
+import koop.wire.FrameWriter
 
 /** A [Console] that sends the output to the client. */
 class FrameConsole(private val writer: FrameWriter) : Console {

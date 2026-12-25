@@ -1,5 +1,5 @@
-This document is written by LLMs (Claude Fable 5.2 and Claude Sonnet 5.6). It lists what is decided for koop, what
-works today, and what is still open.
+This document is written by LLMs (Claude Fable 5.2, Claude Sonnet 5.6 and Claude Opus 5.6). It lists what is decided
+for koop, what works today, and what is still open.
 
 ## What koop is
 
@@ -79,45 +79,63 @@ The first real target is `klab`.
 ### Layout
 
 ```
-build.kts            marks the workspace root
-jars/*.jar           jars visible to every unit, at compile time and at run time
-src/apps/<app>/      app sources
-src/libs/<lib>/h/    headers of a lib
-src/libs/<lib>/i/    implementation of a lib
-build/               koop output inside the workspace
+build.kts                     modules, libs and their visibility; marks the workspace root
+jars/*.jar                    jars visible to every unit, at compile time and at run time
+src/apps/<app>/               app sources
+src/libs/<module>/<lib>/h/    headers of a lib
+src/libs/<module>/<lib>/i/    implementation of a lib
+build/                        koop output inside the workspace
 ```
 
-koop only checks that `build.kts` exists. It does not read it yet. Visibility today:
-
-- Headers see headers of every lib.
-- Implementation of a lib sees headers of every lib. It does not see any other implementation.
+- Headers of a lib see the headers of the libs listed in `uses`.
+- Implementation of a lib sees its own headers and the headers of the libs listed in `uses`. It does not see any other
+  implementation.
 - An app sees headers and implementations of every lib. It does not see other apps.
 - Libs do not see apps.
+- Packages in the koop repository are `koop` + lib name + nested directories inside `h` or `i`, for example
+  `koop.engine`. The module name is not part of the package. The app is in `koop`.
 
-### build.kts (not built yet)
+### build.kts
 
-- `build.kts` is real Kotlin that koop compiles and runs. It holds the visibility rules between libs:
+- `build.kts` is real Kotlin that koop compiles and runs. It lists modules and libs, and holds the visibility rules
+  between them:
 
 ```kts
-// inside `fun build(b: Build)`
-b.libs {
-  val a = lib("a")
-  val b = lib("b") {
-    uses(a, ...)
-  }
+fun koop.engine.Build.build() {
+  val engine = module("engine")
+  val renderer = engine.lib("renderer")
+
+  val game = module("game") { uses(engine) }
+  val simulation = game.lib("simulation")
+  game.lib("presentation") { uses(simulation, renderer) }
 }
 ```
 
-- The file keeps the `fun build(b: Build)` wrapper.
-- A lib sees no other lib unless `uses` lists it. A lib directory that is not listed is a build error.
-- `uses(a)` in `b` makes `a/h` visible to both `b/h` and `b/i`.
-- Visibility is not transitive: if `c` uses `b` and `b` uses `a`, `c` does not see `a/h`. `c` has to list `a` itself.
-- Apps are not listed. Every directory in `src/apps` is an app, and it sees all libs.
-- `uses` takes values that were declared earlier, so libs cannot depend on each other in a circle.
-- Headers of each lib become their own unit, instead of one unit for all headers.
+- The entry point is `fun koop.engine.Build.build()`. `Build` can also be imported. Other forms are a build error.
+- `build.kts` is compiled as a normal Kotlin file, not as a script. It sees the Kotlin stdlib and the classes of the
+  build API, not `jars/` and not the rest of koop.
+- It runs inside the daemon on every build. Its compiled form is in the unit cache.
+- `println` in `build.kts` goes to the daemon log. `exitProcess` ends the daemon.
+- Libs are grouped into modules: `src/libs/<module>/<lib>/h` and `src/libs/<module>/<lib>/i`. The module level is
+  always there.
+- A project with one module calls it `root`: `src/libs/root/<lib>`. koop itself does this.
+- A lib sees no other lib unless `uses` lists it.
+- A lib can list a lib of another module only if its own module lists that module in `uses`. Otherwise it is a build
+  error.
+- `uses(a)` in lib `b` makes `a/h` visible to both `b/h` and `b/i`. `a/i` is never visible to another lib.
+- Visibility is not transitive, for libs and for modules: if `c` uses `b` and `b` uses `a`, `c` does not see `a`. `c`
+  has to list `a` itself.
+- `uses` takes values that were declared earlier, so libs cannot depend on each other in a circle, and modules cannot
+  either.
+- A module directory or a lib directory that is not listed is a build error. So is a listed one without a directory, and
+  one that is listed twice.
+- Two units that define the same class are a build error. This covers all libs, and each app against the libs. Two apps
+  can define the same class. Classes in `jars/` are not checked.
+- Apps are not listed. Every directory in `src/apps` is an app, and it sees all libs of all modules.
+- Headers of each lib are their own unit.
 - `i` sees `internal` declarations of the `h` of the same lib. kotlinc has `-Xfriend-paths` for it.
-- Build modes stay debug and fast. A project can declare its own flags in `build.kts`, they become `const val`.
-  `creator` of `klab` is such a flag, not a mode.
+- Build modes stay debug and fast. Not built yet: a project can declare its own flags in `build.kts`, they become
+  `const val`. `creator` of `klab` is such a flag, not a mode.
 
 ### Daemon
 
@@ -143,7 +161,9 @@ b.libs {
 ### Cache
 
 - A unit is a set of source roots that is compiled by one kotlinc call.
-- Units today: `h` (headers of all libs together), `i.<lib>`, `app.<app>`.
+- Units: `build.kts`, `h.<module>.<lib>`, `i.<module>.<lib>`, `app.<app>`.
+- Units that do not depend on each other are compiled in parallel. When a unit fails, units that depend on it are
+  skipped and the others still finish.
 - A unit key is a hash of: Kotlin version, JDK version, unit name, compiler flags, relative paths and content of
   sources, output hashes of the units it sees, hashes of `jars/`.
 - Unit output is stored in `~/.koop/units/<key>` and is used from there directly. It is shared by all
@@ -160,7 +180,7 @@ b.libs {
   `koop upgrade [commit]`.
 - One daemon per koop version.
 - koop built by `Bootstrap.java` builds koop. That koop builds koop again.
-- Visibility rules of the layout are enforced by the compile classpath.
+- `build.kts` is read, and its visibility rules are enforced by the compile classpath.
 - Main class of an app is found in its class files. An app needs exactly one `main`.
 - `--add-modules=jdk.incubator.vector` is added to the app command line only when class files use the vector API.
 - `dist` writes `build/dist/<app>` with `lib/` and launch scripts in `bin/`. It needs a JDK 27 on `PATH` or in
@@ -177,7 +197,7 @@ Laptop, 8 threads, JDK 27, Kotlin 2.5.0.
 | `hello world`, kotlinc in a warm JVM | 0.3 s |
 | `klab` main sources as one unit (478 files, 65k lines), new daemon | 25 s |
 | same, warm daemon | 7.0 - 8.2 s, 14 s of CPU |
-| `koop build` with nothing to do, inside daemon | 2 - 5 ms |
+| `koop build` of koop with nothing to do, inside a warm daemon | 5 - 7 ms, about 3 ms of it to run `build.kts` |
 | `koop build` with nothing to do, whole command | 0.09 s |
 | fresh copy of the `klab` workspace, first build | 0.10 s |
 

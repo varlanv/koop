@@ -1,4 +1,4 @@
-package com.varlanv.koop
+package koop
 
 /** The words of the koop command line and other fixed names. */
 object Commands {
@@ -14,7 +14,7 @@ object Commands {
     const val FAST_FLAG = "--fast"
     const val FLAG_PREFIX = "--"
     const val ROOT_FILE = "build.kts"
-    const val MAIN_CLASS = "com.varlanv.koop.MainKt"
+    const val MAIN_CLASS = "koop.MainKt"
     const val USAGE = """usage: koop <command>
 
   build [--fast]                 compile every unit of the workspace

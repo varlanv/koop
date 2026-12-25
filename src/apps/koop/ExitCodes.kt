@@ -1,4 +1,4 @@
-package com.varlanv.koop
+package koop
 
 /** Exit codes of koop, and internal markers used where an exit code is expected. */
 object ExitCodes {

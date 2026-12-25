@@ -1,8 +1,8 @@
-package com.varlanv.koop
+package koop
 
-import com.varlanv.koop.engine.FileTrees
-import com.varlanv.koop.host.JavaBinary
-import com.varlanv.koop.wire.KoopDirs
+import koop.engine.FileTrees
+import koop.host.JavaBinary
+import koop.wire.KoopDirs
 import java.io.IOException
 import java.net.URI
 import java.nio.file.Files

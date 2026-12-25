@@ -30,7 +30,7 @@ public class Bootstrap {
     private static final String MAVEN = "https://repo1.maven.org/maven2/";
     private static final String KOTLIN = "2.5.0";
     private static final String KOTLIN_GROUP = "org/jetbrains/kotlin/";
-    private static final String MAIN_CLASS = "com.varlanv.koop.MainKt";
+    private static final String MAIN_CLASS = "koop.MainKt";
     private static final String COMPILER_CLASS = "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler";
     private static final List<String> CLIENT_FLAGS = List.of("-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC");
     private static final String JDK = "zulu27.30.201-ca-jdk27.0.1.1";

@@ -1,11 +1,11 @@
-package com.varlanv.koop
+package koop
 
-import com.varlanv.koop.engine.BuildMode
-import com.varlanv.koop.engine.Engine
-import com.varlanv.koop.host.ProcessDetach
-import com.varlanv.koop.wire.FrameWriter
-import com.varlanv.koop.wire.KoopDirs
-import com.varlanv.koop.wire.Request
+import koop.engine.BuildMode
+import koop.engine.Engine
+import koop.host.ProcessDetach
+import koop.wire.FrameWriter
+import koop.wire.KoopDirs
+import koop.wire.Request
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.DataInputStream

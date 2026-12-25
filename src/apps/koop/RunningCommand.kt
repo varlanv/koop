@@ -1,4 +1,4 @@
-package com.varlanv.koop
+package koop
 
 /** A command in progress; its start time is a [System.nanoTime] value. */
 class RunningCommand(val text: String, private val startedAtNanos: Long) {

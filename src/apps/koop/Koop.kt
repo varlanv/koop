@@ -1,9 +1,9 @@
-package com.varlanv.koop
+package koop
 
-import com.varlanv.koop.engine.EngineImpl
-import com.varlanv.koop.engine.Toolchain
-import com.varlanv.koop.host.HostOs
-import com.varlanv.koop.wire.KoopDirs
+import koop.engine.EngineImpl
+import koop.engine.Toolchain
+import koop.host.HostOs
+import koop.wire.KoopDirs
 
 /** Entry point of the koop command line. */
 object Koop {

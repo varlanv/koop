@@ -1,10 +1,10 @@
-package com.varlanv.koop
+package koop
 
-import com.varlanv.koop.host.JavaBinary
-import com.varlanv.koop.wire.Frames
-import com.varlanv.koop.wire.KoopDirs
-import com.varlanv.koop.wire.Request
-import com.varlanv.koop.wire.WireStrings
+import koop.host.JavaBinary
+import koop.wire.Frames
+import koop.wire.KoopDirs
+import koop.wire.Request
+import koop.wire.WireStrings
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.DataInputStream
