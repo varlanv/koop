@@ -1,24 +1,21 @@
 package com.varlanv.koop.engine
 
+import com.varlanv.koop.host.JavaBinary
 import java.io.File
 import java.io.PrintStream
 import java.nio.file.Path
 import org.jetbrains.kotlin.cli.common.ExitCode
 import org.jetbrains.kotlin.cli.jvm.K2JVMCompiler
 
+/** Compiles Kotlin sources to class files. */
 class KotlinCompiler(private val toolchain: Toolchain) {
-    fun flags(mode: BuildMode): List<String> {
-        val flags = ArrayList<String>(COMMON_FLAGS)
-        if (mode == BuildMode.DEBUG) {
-            flags.add("-Xassertions=always-enable")
-        } else {
-            flags.add("-Xassertions=always-disable")
-            flags.add("-Xno-param-assertions")
-            flags.add("-Xno-receiver-assertions")
-        }
-        return flags
-    }
+    /** Returns the compiler options that [compile] uses for [mode]. */
+    fun flags(mode: BuildMode): List<String> = if (mode == BuildMode.DEBUG) DEBUG_FLAGS else FAST_FLAGS
 
+    /**
+     * Compiles [sourceRoots] into [outputDir] and returns whether it succeeded; errors go to [messages] instead of
+     * being thrown.
+     */
     fun compile(
         moduleName: String,
         mode: BuildMode,
@@ -35,7 +32,7 @@ class KotlinCompiler(private val toolchain: Toolchain) {
         args.add("-no-stdlib")
         args.add("-no-reflect")
         args.add("-jdk-home")
-        args.add(toolchain.javaHome.toString())
+        args.add(JavaBinary.home.toString())
         args.add("-cp")
         args.add((listOf(toolchain.stdlib) + classpath).joinToString(File.pathSeparator))
         args.addAll(flags(mode))
@@ -62,6 +59,12 @@ class KotlinCompiler(private val toolchain: Toolchain) {
             "-Xwarning-level=NOTHING_TO_INLINE:disabled",
             "-opt-in",
             "kotlin.contracts.ExperimentalContracts",
+        )
+        private val DEBUG_FLAGS = COMMON_FLAGS + "-Xassertions=always-enable"
+        private val FAST_FLAGS = COMMON_FLAGS + listOf(
+            "-Xassertions=always-disable",
+            "-Xno-param-assertions",
+            "-Xno-receiver-assertions",
         )
     }
 }

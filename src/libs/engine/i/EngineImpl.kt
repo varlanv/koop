@@ -1,17 +1,19 @@
 package com.varlanv.koop.engine
 
+import com.varlanv.koop.host.JavaBinary
 import java.io.File
 import java.nio.file.Path
 import java.util.concurrent.Callable
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
-class EngineImpl(private val toolchain: Toolchain, cacheDir: Path, compileSlots: Int) : Engine {
-    private val cache = UnitCache(unitsDir = cacheDir.resolve("units"), stagingDir = cacheDir.resolve("staging"))
+/** The [Engine] of koop. Creating it deletes the content of [stagingDir], so that directory must not be shared. */
+class EngineImpl(private val toolchain: Toolchain, cacheDir: Path, stagingDir: Path) : Engine {
+    private val cache = UnitCache(unitsDir = cacheDir.resolve("units"), stagingDir = stagingDir)
     private val compiler = KotlinCompiler(toolchain)
     private val distWriter = DistWriter()
     private val indexes = ConcurrentHashMap<Path, SourceIndex>()
-    private val pool = Executors.newFixedThreadPool(compileSlots) { task ->
+    private val pool = Executors.newFixedThreadPool(COMPILE_SLOTS) { task ->
         val thread = Thread(null, task, "koop-compile", COMPILE_STACK_BYTES)
         thread.isDaemon = true
         thread
@@ -23,7 +25,6 @@ class EngineImpl(private val toolchain: Toolchain, cacheDir: Path, compileSlots:
             root = root,
             mode = mode,
             console = console,
-            toolchain = toolchain,
             compiler = compiler,
             cache = cache,
             index = indexes.computeIfAbsent(root) { SourceIndex() },
@@ -101,7 +102,7 @@ class EngineImpl(private val toolchain: Toolchain, cacheDir: Path, compileSlots:
 
     override fun launchCommand(app: AppBuild, mainClass: String, mode: BuildMode): List<String> {
         val command = ArrayList<String>()
-        command.add(toolchain.java.toString())
+        command.add(JavaBinary.console.toString())
         command.addAll(JvmFlags.forApp(mode, app.usesVector))
         command.add("-cp")
         command.add((app.classDirs + app.jars).joinToString(File.pathSeparator))
@@ -130,5 +131,6 @@ class EngineImpl(private val toolchain: Toolchain, cacheDir: Path, compileSlots:
         private const val IMPLEMENTATION_UNIT_PREFIX = "i."
         private const val APP_UNIT_PREFIX = "app."
         private const val COMPILE_STACK_BYTES = 64L * 1024 * 1024
+        private val COMPILE_SLOTS = maxOf(1, Runtime.getRuntime().availableProcessors() / 2)
     }
 }

@@ -2,15 +2,13 @@
 set -eu
 
 KOOP_VERSION=
-KOOP_URL=
-BOOTSTRAP_SHA256=
-SOURCES_SHA256=
-JDK=jdk-27+35
-JDK_URL=https://github.com/adoptium/temurin27-binaries/releases/download/jdk-27%2B35/OpenJDK27U-jdk_
-JDK_TAIL=_hotspot_27_35
-JDK_SHA256_x64_linux=1cf69a4848ffb728b3b260dfd45206a51566ab571a02a30092271d4c580bccbc
-JDK_SHA256_aarch64_linux=e4ec5c7276290c7bde0baecba9a29be4962f5388684296406a9799d465936087
-JDK_SHA256_aarch64_mac=a59626c926f0146a286cb535fc9a46499d6c46b3d79ae72168bbf18438fe49dd
+KOOP_URL=https://github.com/varlanv/koop
+JDK=zulu27.30.201-ca-jdk27.0.1.1
+JDK_URL=https://cdn.azul.com/zulu/bin/
+JDK_SHA256_linux_x64=c4d7bf4c80a21e935187ecdcb111e4b2f14e1fdd18364974fe7f7da54b12bea0
+JDK_SHA256_linux_aarch64=18875b92ad2535230a13175f718933f7cc0593b4affa2dab442815ec245dacbb
+JDK_SHA256_macosx_x64=271f8d1bb2f692bdc981799e8f251133c854cc5c1edafa80298a461bb8909dec
+JDK_SHA256_macosx_aarch64=1d28430a13d257248856792e0131d845cbe324145971df7c9716ec2a92ac0fca
 
 HOME_DIR="$HOME/.koop"
 DIR="$HOME_DIR/versions/$KOOP_VERSION"
@@ -23,15 +21,17 @@ if [ -z "$KOOP_VERSION" ] || [ -z "$KOOP_URL" ]; then
     exit 2
 fi
 
-case "$(uname -s)" in
+system=$(uname -s)
+case "$system" in
     Linux) os=linux ;;
-    Darwin) os=mac ;;
-    *) echo "koop: OS $(uname -s) is not supported" >&2; exit 1 ;;
+    Darwin) os=macosx ;;
+    *) echo "koop: OS $system is not supported" >&2; exit 1 ;;
 esac
-case "$(uname -m)" in
+machine=$(uname -m)
+case "$machine" in
     x86_64 | amd64) arch=x64 ;;
     aarch64 | arm64) arch=aarch64 ;;
-    *) echo "koop: CPU $(uname -m) is not supported" >&2; exit 1 ;;
+    *) echo "koop: CPU $machine is not supported" >&2; exit 1 ;;
 esac
 
 check() {
@@ -47,7 +47,7 @@ check() {
 }
 
 JDK_DIR="$HOME_DIR/jdks/$JDK"
-if [ "$os" = mac ]; then
+if [ "$os" = macosx ]; then
     JAVA="$JDK_DIR/Contents/Home/bin/java"
 else
     JAVA="$JDK_DIR/bin/java"
@@ -60,13 +60,9 @@ mkdir -p "$WORK/jdk" "$HOME_DIR/jdks"
 trap 'rm -rf "$WORK"' EXIT
 
 if [ ! -x "$JAVA" ]; then
-    eval "expected=\${JDK_SHA256_${arch}_${os}:-}"
-    if [ -z "$expected" ]; then
-        echo "koop: no JDK for $arch $os" >&2
-        exit 1
-    fi
+    eval "expected=\$JDK_SHA256_${os}_$arch"
     echo "koop: downloading $JDK" >&2
-    curl -fsSL --connect-timeout 60 --speed-limit 1 --speed-time 60 -o "$WORK/jdk.tar.gz" "$JDK_URL${arch}_$os$JDK_TAIL.tar.gz"
+    curl -fsSL --connect-timeout 60 --speed-limit 1 --speed-time 60 -o "$WORK/jdk.tar.gz" "$JDK_URL$JDK-${os}_$arch.tar.gz"
     check "$WORK/jdk.tar.gz" "$expected"
     tar -xzf "$WORK/jdk.tar.gz" -C "$WORK/jdk" --strip-components=1
     if [ ! -x "$JAVA" ]; then
@@ -75,9 +71,8 @@ if [ ! -x "$JAVA" ]; then
     fi
 fi
 
-curl -fsSL --connect-timeout 60 --speed-limit 1 --speed-time 60 -o "$WORK/Bootstrap.java" "$KOOP_URL/$KOOP_VERSION/Bootstrap.java"
-check "$WORK/Bootstrap.java" "$BOOTSTRAP_SHA256"
-"$JAVA" "$WORK/Bootstrap.java" "$KOOP_VERSION" "$KOOP_URL" "$SOURCES_SHA256" "$HOME_DIR"
+curl -fsSL --connect-timeout 60 --speed-limit 1 --speed-time 60 -o "$WORK/Bootstrap.java" "$KOOP_URL/raw/$KOOP_VERSION/Bootstrap.java"
+"$JAVA" "-Dkoop.home=$HOME_DIR" "$WORK/Bootstrap.java" "$KOOP_VERSION" "$KOOP_URL"
 rm -rf "$WORK"
 trap - EXIT
 exec "$DIR/bin/koop" "$@"

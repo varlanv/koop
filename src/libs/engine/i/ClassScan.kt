@@ -9,6 +9,7 @@ import java.nio.file.Path
 import java.security.MessageDigest
 import java.util.HexFormat
 
+/** What koop needs to know about compiled classes. */
 class ClassScan(val outputHash: String, val mainClasses: List<String>, val usesVector: Boolean) {
     companion object {
         private const val CLASS_SUFFIX = ".class"
@@ -16,6 +17,7 @@ class ClassScan(val outputHash: String, val mainClasses: List<String>, val usesV
         private const val MAIN_DESCRIPTOR = "([Ljava/lang/String;)V"
         private const val VECTOR_PACKAGE = "jdk/incubator/vector/"
 
+        /** Reads the classes in [classes]; main classes are collected only when [findMain] is true. */
         fun scan(classes: Path, findMain: Boolean): ClassScan {
             val digest = MessageDigest.getInstance("SHA-256")
             val mainClasses = ArrayList<String>()

@@ -5,11 +5,11 @@ import java.io.PrintStream
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicInteger
 
+/** A single build of a workspace, through which its units are compiled. */
 class BuildRun(
     private val root: Path,
     private val mode: BuildMode,
     private val console: Console,
-    private val toolchain: Toolchain,
     private val compiler: KotlinCompiler,
     private val cache: UnitCache,
     private val index: SourceIndex,
@@ -18,11 +18,12 @@ class BuildRun(
     val compiledUnits = AtomicInteger()
     val cachedUnits = AtomicInteger()
 
+    /** Compiles a unit unless it is cached, and blocks until done. */
     fun unit(name: String, sourceRoots: List<Path>, deps: List<UnitResult>, findMain: Boolean): UnitOutcome {
         val key = KeyBuilder()
         key.add(KEY_VERSION)
-        key.add(toolchain.kotlinVersion)
-        key.add(toolchain.jdkVersion)
+        key.add(Toolchain.kotlinVersion)
+        key.add(Toolchain.jdkVersion)
         key.add(name)
         for (flag in compiler.flags(mode)) {
             key.add(flag)

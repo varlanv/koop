@@ -5,10 +5,12 @@ import com.varlanv.koop.engine.Toolchain
 import com.varlanv.koop.host.HostOs
 import com.varlanv.koop.wire.KoopDirs
 
+/** Entry point of the koop command line. */
 object Koop {
+    /** Carries out one koop command line and returns the exit code. */
     fun run(args: List<String>): Int {
-        if (!HostOs.isSupported()) {
-            System.err.println("koop: OS `${HostOs.osName()}` is not supported")
+        if (!HostOs.isSupported) {
+            System.err.println("koop: OS `${HostOs.osName}` is not supported")
             return ExitCodes.UNSUPPORTED_OS
         }
         if (args.isEmpty() || args[0] == Commands.HELP || args[0] == Commands.HELP_FLAG) {
@@ -31,14 +33,17 @@ object Koop {
     }
 
     private fun daemon(dirs: KoopDirs, buildId: String): Int {
-        val toolchain = Toolchain.fromClasspath()
+        val toolchain = Toolchain.current
         if (toolchain == null) {
             System.err.println("koop: kotlin-stdlib jar is missing from the classpath")
             return ExitCodes.FAILED
         }
         System.setProperty("kotlin.environment.keepalive", "true")
-        val compileSlots = maxOf(1, Runtime.getRuntime().availableProcessors() / 2)
-        val engine = EngineImpl(toolchain = toolchain, cacheDir = dirs.home, compileSlots = compileSlots)
+        val engine = EngineImpl(
+            toolchain = toolchain,
+            cacheDir = dirs.home,
+            stagingDir = dirs.daemonDir.resolve("staging"),
+        )
         return Daemon(dirs = dirs, buildId = buildId, engine = engine).serve()
     }
 }

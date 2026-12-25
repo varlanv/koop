@@ -22,7 +22,11 @@ import java.nio.file.StandardOpenOption
 import java.util.Optional
 import java.util.concurrent.TimeUnit
 
+/** The user's side of koop, which talks to the daemon. */
 class Client(private val dirs: KoopDirs, private val buildId: String) {
+    private val address = UnixDomainSocketAddress.of(dirs.socket)
+
+    /** Runs a command and returns its exit code; [args] start with the command name. */
     fun run(args: List<String>): Int {
         if (args[0] == Commands.STATUS && !daemonAlive()) {
             System.err.println("koop: no daemon running")
@@ -46,6 +50,7 @@ class Client(private val dirs: KoopDirs, private val buildId: String) {
         return ExitCodes.NO_DAEMON
     }
 
+    /** Kills the daemon of this koop version, busy or not, and returns the exit code. */
     fun stop(): Int {
         if (!daemonAlive()) {
             System.err.println("koop: no daemon running")
@@ -76,7 +81,7 @@ class Client(private val dirs: KoopDirs, private val buildId: String) {
             channel.use { open ->
                 val output = DataOutputStream(BufferedOutputStream(Channels.newOutputStream(open)))
                 val input = DataInputStream(BufferedInputStream(Channels.newInputStream(open)))
-                val request = Request(buildId = buildId, cwd = Path.of("").toAbsolutePath().toString(), args = args)
+                val request = Request(buildId = buildId, cwd = WorkspaceRoot.clientDir.toString(), args = args)
                 request.write(output)
                 while (true) {
                     when (input.readUnsignedByte()) {
@@ -145,7 +150,7 @@ class Client(private val dirs: KoopDirs, private val buildId: String) {
     private fun connect(): SocketChannel? {
         val channel = SocketChannel.open(StandardProtocolFamily.UNIX)
         return try {
-            channel.connect(UnixDomainSocketAddress.of(dirs.socket))
+            channel.connect(address)
             channel
         } catch (e: IOException) {
             channel.close()
@@ -154,20 +159,10 @@ class Client(private val dirs: KoopDirs, private val buildId: String) {
     }
 
     private fun spawn() {
-        val java = JavaBinary.background(Path.of(System.getProperty("java.home"))).toString()
-        val command = listOf(
-            java,
-            DAEMON_HEAP_FLAG,
-            NATIVE_ACCESS_FLAG,
-            "-XX:G1PeriodicGCInterval=$IDLE_GC_MILLIS",
-            "-XX:MinHeapFreeRatio=$MIN_HEAP_FREE_PERCENT",
-            "-XX:MaxHeapFreeRatio=$MAX_HEAP_FREE_PERCENT",
-            "-D${KoopDirs.HOME_PROPERTY}=${dirs.home}",
-            "-cp",
-            BuildId.classpath().joinToString(File.pathSeparator),
-            Commands.MAIN_CLASS,
-            Commands.DAEMON_FLAG,
-        )
+        val command = DaemonCommand.jvm +
+            "-D${KoopDirs.HOME_PROPERTY}=${dirs.home}" +
+            "-D${KoopDirs.VERSION_PROPERTY}=${dirs.version}" +
+            DaemonCommand.main
         val builder = ProcessBuilder(command)
         builder.directory(dirs.home.toFile())
         builder.redirectInput(ProcessBuilder.Redirect.PIPE)
@@ -192,6 +187,23 @@ class Client(private val dirs: KoopDirs, private val buildId: String) {
         while (daemonAlive() && System.nanoTime() < deadline) {
             Thread.sleep(POLL_MILLIS)
         }
+    }
+
+    private object DaemonCommand {
+        val jvm: List<String> = listOf(
+            JavaBinary.background.toString(),
+            DAEMON_HEAP_FLAG,
+            NATIVE_ACCESS_FLAG,
+            "-XX:G1PeriodicGCInterval=$IDLE_GC_MILLIS",
+            "-XX:MinHeapFreeRatio=$MIN_HEAP_FREE_PERCENT",
+            "-XX:MaxHeapFreeRatio=$MAX_HEAP_FREE_PERCENT",
+        )
+        val main: List<String> = listOf(
+            "-cp",
+            BuildId.classpath.joinToString(File.pathSeparator),
+            Commands.MAIN_CLASS,
+            Commands.DAEMON_FLAG,
+        )
     }
 
     companion object {

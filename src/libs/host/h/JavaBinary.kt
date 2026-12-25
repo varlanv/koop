@@ -2,22 +2,25 @@ package com.varlanv.koop.host
 
 import java.nio.file.Path
 
+/** The Java installation that runs this process. */
 object JavaBinary {
     private const val BIN_DIR = "bin"
 
-    fun console(javaHome: Path): Path {
-        val name = when (HostOs.current) {
-            HostOs.LINUX, HostOs.MAC -> "java"
-            HostOs.WINDOWS -> "java.exe"
-        }
-        return javaHome.resolve(BIN_DIR).resolve(name)
-    }
+    val home: Path = Path.of(System.getProperty("java.home"))
 
-    fun background(javaHome: Path): Path {
-        val name = when (HostOs.current) {
-            HostOs.LINUX, HostOs.MAC -> "java"
-            HostOs.WINDOWS -> "javaw.exe"
-        }
-        return javaHome.resolve(BIN_DIR).resolve(name)
-    }
+    val console: Path =
+        home.resolve(BIN_DIR).resolve(
+            when (HostOs.current) {
+                HostOs.LINUX, HostOs.MAC -> "java"
+                HostOs.WINDOWS -> "java.exe"
+            },
+        )
+
+    val background: Path =
+        home.resolve(BIN_DIR).resolve(
+            when (HostOs.current) {
+                HostOs.LINUX, HostOs.MAC -> "java"
+                HostOs.WINDOWS -> "javaw.exe"
+            },
+        )
 }

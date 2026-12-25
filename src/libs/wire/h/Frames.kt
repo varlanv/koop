@@ -1,5 +1,6 @@
 package com.varlanv.koop.wire
 
+/** Constants of the protocol between client and daemon. */
 object Frames {
     const val PROTOCOL = 1
     const val OUT = 1

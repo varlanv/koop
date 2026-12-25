@@ -5,6 +5,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 
+/** Store of compiled units. Creating it deletes the content of [stagingDir], so that directory must not be shared. */
 class UnitCache(private val unitsDir: Path, private val stagingDir: Path) {
     init {
         FileTrees.deleteRecursively(stagingDir)
@@ -12,6 +13,7 @@ class UnitCache(private val unitsDir: Path, private val stagingDir: Path) {
         Files.createDirectories(unitsDir)
     }
 
+    /** Returns the unit stored under [key], or null when there is none. */
     fun lookup(key: String): UnitResult? {
         val dir = unitsDir.resolve(key)
         val meta = dir.resolve(META_FILE)
@@ -42,10 +44,16 @@ class UnitCache(private val unitsDir: Path, private val stagingDir: Path) {
         )
     }
 
+    /** Creates an empty directory to compile a unit in; pass it to [commit] or [discard]. */
     fun newStaging(): Path = Files.createTempDirectory(stagingDir, STAGING_PREFIX)
 
+    /** Returns where the classes compiled in [staging] must be put. */
     fun classesOf(staging: Path): Path = staging.resolve(CLASSES_DIR)
 
+    /**
+     * Stores the unit compiled in [staging] under [key] and returns the stored unit, or null when that failed. Do not
+     * use [staging] afterwards.
+     */
     fun commit(key: String, staging: Path, findMain: Boolean): UnitResult? {
         val classes = classesOf(staging)
         Files.createDirectories(classes)
@@ -65,6 +73,7 @@ class UnitCache(private val unitsDir: Path, private val stagingDir: Path) {
         return lookup(key)
     }
 
+    /** Deletes [staging] without storing anything. */
     fun discard(staging: Path) {
         FileTrees.deleteRecursively(staging)
     }

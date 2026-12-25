@@ -27,6 +27,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.system.exitProcess
 
+/** The background process that carries out commands for clients. */
 class Daemon(private val dirs: KoopDirs, private val buildId: String, private val engine: Engine) {
     private val busy = ConcurrentHashMap<Path, RunningCommand>()
     private val connections = AtomicInteger()
@@ -37,13 +38,14 @@ class Daemon(private val dirs: KoopDirs, private val buildId: String, private va
     @Volatile
     private var lastActivityNanos = System.nanoTime()
 
+    /** Serves clients and blocks while doing so; may end the process instead of returning. */
     fun serve(): Int {
         if (lockChannel.tryLock() == null) {
             lockChannel.close()
             server.close()
             return ExitCodes.OK
         }
-        Files.writeString(dirs.pidFile, ProcessHandle.current().pid().toString())
+        Files.writeString(dirs.pidFile, PID)
         if (!ProcessDetach.fromTerminal()) {
             println("koop: daemon could not leave the terminal session")
             lockChannel.close()
@@ -126,8 +128,7 @@ class Daemon(private val dirs: KoopDirs, private val buildId: String, private va
     }
 
     private fun status(writer: FrameWriter): Int {
-        val pid = ProcessHandle.current().pid()
-        writer.out("koop daemon pid $pid, up ${uptime.elapsedSeconds()} s\n${busyText()}")
+        writer.out("koop daemon pid $PID, up ${uptime.elapsedSeconds()} s\n${busyText()}")
         return ExitCodes.OK
     }
 
@@ -236,5 +237,6 @@ class Daemon(private val dirs: KoopDirs, private val buildId: String, private va
         private const val NANOS_IN_MILLI = 1_000_000L
         private const val IDLE_CHECK_MILLIS = 60_000L
         private const val IDLE_LIMIT_NANOS = 2L * 60 * 60 * 1_000_000_000
+        private val PID = ProcessHandle.current().pid().toString()
     }
 }

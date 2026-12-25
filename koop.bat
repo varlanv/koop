@@ -2,13 +2,11 @@
 setlocal EnableExtensions
 
 set "KOOP_VERSION="
-set "KOOP_URL="
-set "BOOTSTRAP_SHA256="
-set "SOURCES_SHA256="
-set "JDK=jdk-27+35"
-set "JDK_URL=https://github.com/adoptium/temurin27-binaries/releases/download/jdk-27%%2B35/OpenJDK27U-jdk_"
-set "JDK_TAIL=_hotspot_27_35"
-set "JDK_SHA256_x64_windows=2031c9c5c624737ed29a0624caaf5bcc25e74235834c28b4bfa88f7ba7a40e4a"
+set "KOOP_URL=https://github.com/varlanv/koop"
+set "JDK=zulu27.30.201-ca-jdk27.0.1.1"
+set "JDK_URL=https://cdn.azul.com/zulu/bin/"
+set "JDK_SHA256_win_x64=f5424ea36f832aa28a0441a57ffb1dfe2cd3d903802c0a36d22576b1acc430ec"
+set "JDK_SHA256_win_aarch64=699459a58243a296af0d6beb03e03a58e4a3706f27ac5abd96256f0858a704b2"
 
 set "HOME_DIR=%USERPROFILE%\.koop"
 set "DIR=%HOME_DIR%\versions\%KOOP_VERSION%"
@@ -19,8 +17,7 @@ call :install
 if errorlevel 1 exit /b 1
 
 :run
-call "%DIR%\bin\koop.bat" %*
-exit /b %ERRORLEVEL%
+"%DIR%\bin\koop.bat" %*
 
 :unset
 echo koop: KOOP_VERSION or KOOP_URL is not set in %~f0 1>&2
@@ -42,13 +39,9 @@ mkdir "%WORK%\jdk"
 if not exist "%HOME_DIR%\jdks" mkdir "%HOME_DIR%\jdks"
 
 if exist "%JAVA%" goto bootstrap
-call set "EXPECTED=%%JDK_SHA256_%ARCH%_windows%%"
-if not defined EXPECTED (
-    echo koop: no JDK for %ARCH% windows 1>&2
-    goto failed
-)
+call set "EXPECTED=%%JDK_SHA256_win_%ARCH%%%"
 echo koop: downloading %JDK% 1>&2
-curl.exe -fsSL --connect-timeout 60 --speed-limit 1 --speed-time 60 -o "%WORK%\jdk.zip" "%JDK_URL%%ARCH%_windows%JDK_TAIL%.zip"
+curl.exe -fsSL --connect-timeout 60 --speed-limit 1 --speed-time 60 -o "%WORK%\jdk.zip" "%JDK_URL%%JDK%-win_%ARCH%.zip"
 if errorlevel 1 goto failed
 call :check "%WORK%\jdk.zip" "%EXPECTED%"
 if errorlevel 1 goto failed
@@ -60,11 +53,9 @@ move "%WORK%\jdk" "%JDK_DIR%" >nul
 if errorlevel 1 goto failed
 
 :bootstrap
-curl.exe -fsSL --connect-timeout 60 --speed-limit 1 --speed-time 60 -o "%WORK%\Bootstrap.java" "%KOOP_URL%/%KOOP_VERSION%/Bootstrap.java"
+curl.exe -fsSL --connect-timeout 60 --speed-limit 1 --speed-time 60 -o "%WORK%\Bootstrap.java" "%KOOP_URL%/raw/%KOOP_VERSION%/Bootstrap.java"
 if errorlevel 1 goto failed
-call :check "%WORK%\Bootstrap.java" "%BOOTSTRAP_SHA256%"
-if errorlevel 1 goto failed
-"%JAVA%" "%WORK%\Bootstrap.java" "%KOOP_VERSION%" "%KOOP_URL%" "%SOURCES_SHA256%" "%HOME_DIR%"
+"%JAVA%" "-Dkoop.home=%HOME_DIR%" "%WORK%\Bootstrap.java" "%KOOP_VERSION%" "%KOOP_URL%"
 if errorlevel 1 goto failed
 rmdir /s /q "%WORK%"
 exit /b 0

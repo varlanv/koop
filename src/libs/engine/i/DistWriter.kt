@@ -1,17 +1,18 @@
 package com.varlanv.koop.engine
 
+import com.varlanv.koop.host.PosixFiles
 import java.io.BufferedOutputStream
 import java.io.IOException
-import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
-import java.nio.file.attribute.PosixFilePermissions
 import java.util.jar.JarEntry
 import java.util.jar.JarOutputStream
 import java.util.zip.Deflater
 
+/** Writes ready to ship directories of apps. */
 class DistWriter {
+    /** Writes the directory of [app] for the workspace at [root] and returns it, or null when it cannot be replaced. */
     fun write(root: Path, app: AppBuild, mainClass: String, jvmFlags: List<String>): Path? {
         val distRoot = root.resolve(BUILD_DIR).resolve(DIST_DIR)
         val dist = distRoot.resolve(app.name)
@@ -58,25 +59,18 @@ class DistWriter {
     private fun writeUnixLauncher(file: Path, flags: String, jarNames: List<String>, mainClass: String) {
         val classpath = jarNames.joinToString(":") { name -> "\$DIR/$LIB_DIR/$name" }
         val script = StringBuilder()
-        script.append("#!/bin/sh\n")
-        script.append("DIR=\$(CDPATH= cd -- \"\$(dirname -- \"\$0\")/..\" && pwd)\n")
-        script.append("exec \"\${KOOP_JDK:+\$KOOP_JDK/bin/}java\"").append(flags)
+        script.append(UNIX_SCRIPT_START).append(flags)
         script.append(" -cp \"").append(classpath).append("\" ").append(mainClass).append(" \"\$@\"\n")
         Files.writeString(file, script)
-        if (FileSystems.getDefault().supportedFileAttributeViews().contains(POSIX_VIEW)) {
-            Files.setPosixFilePermissions(file, PosixFilePermissions.fromString(LAUNCHER_PERMISSIONS))
+        if (PosixFiles.isSupported) {
+            Files.setPosixFilePermissions(file, PosixFiles.executable)
         }
     }
 
     private fun writeWindowsLauncher(file: Path, flags: String, jarNames: List<String>, mainClass: String) {
         val classpath = jarNames.joinToString(";") { name -> "%DIR%\\$LIB_DIR\\$name" }
         val script = StringBuilder()
-        script.append("@echo off\r\n")
-        script.append("setlocal\r\n")
-        script.append("set \"DIR=%~dp0..\"\r\n")
-        script.append("set \"JAVA=java.exe\"\r\n")
-        script.append("if defined KOOP_JDK set \"JAVA=%KOOP_JDK%\\bin\\java.exe\"\r\n")
-        script.append("\"%JAVA%\"").append(flags)
+        script.append(WINDOWS_SCRIPT_START).append(flags)
         script.append(" -cp \"").append(classpath).append("\" ").append(mainClass).append(" %*\r\n")
         script.append("exit /b %ERRORLEVEL%\r\n")
         Files.writeString(file, script)
@@ -111,8 +105,15 @@ class DistWriter {
         private const val WINDOWS_LAUNCHER_SUFFIX = ".bat"
         private const val STAGING_SUFFIX = ".staging"
         private const val PREVIOUS_SUFFIX = ".previous"
-        private const val POSIX_VIEW = "posix"
-        private const val LAUNCHER_PERMISSIONS = "rwxr-xr-x"
         private const val ENTRY_TIME_MILLIS = 315_532_800_000L
+        private const val UNIX_SCRIPT_START = "#!/bin/sh\n" +
+            "DIR=\$(CDPATH= cd -- \"\$(dirname -- \"\$0\")/..\" && pwd)\n" +
+            "exec \"\${KOOP_JDK:+\$KOOP_JDK/bin/}java\""
+        private const val WINDOWS_SCRIPT_START = "@echo off\r\n" +
+            "setlocal\r\n" +
+            "set \"DIR=%~dp0..\"\r\n" +
+            "set \"JAVA=java.exe\"\r\n" +
+            "if defined KOOP_JDK set \"JAVA=%KOOP_JDK%\\bin\\java.exe\"\r\n" +
+            "\"%JAVA%\""
     }
 }
