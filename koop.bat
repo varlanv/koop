@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 
-set "KOOP_VERSION="
+set "KOOP_VERSION=0c83db560f2fae3bf8849210744b31e14d9704e4"
 set "KOOP_URL=https://github.com/varlanv/koop"
 set "JDK=zulu27.30.201-ca-jdk27.0.1.1"
 set "JDK_URL=https://cdn.azul.com/zulu/bin/"

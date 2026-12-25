@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-KOOP_VERSION=
+KOOP_VERSION=0c83db560f2fae3bf8849210744b31e14d9704e4
 KOOP_URL=https://github.com/varlanv/koop
 JDK=zulu27.30.201-ca-jdk27.0.1.1
 JDK_URL=https://cdn.azul.com/zulu/bin/
